@@ -14,7 +14,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 	private let serviceItem = NSMenuItem()
 	/// The service item with its header and the separator above them.
 	private lazy var serviceItems = [NSMenuItem.separator(), .sectionHeader(title: "OpenAI Status"), serviceItem]
-	private lazy var settingsWindow = makeSettingsWindow()
+	private lazy var settingsWindow = makeSettingsWindow { [unowned self] in
+		render()
+		monitor.refreshIfStale()
+	}
 
 	override init() {
 		super.init()
@@ -43,16 +46,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 		statusItem.menu = menu
 
 		monitor.onChange = { [unowned self] in render() }
-		// Settings are only changed in this process, on the main thread.
-		NotificationCenter.default.addObserver(
-			self, selector: #selector(settingsChanged), name: UserDefaults.didChangeNotification, object: nil)
 		render()
 		monitor.start()
-	}
-
-	@objc private func settingsChanged() {
-		render()
-		monitor.refreshIfStale()
 	}
 
 	func menuWillOpen(_ menu: NSMenu) {

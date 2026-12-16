@@ -10,8 +10,9 @@ extension UserDefaults {
 }
 
 @MainActor
-func makeSettingsWindow() -> NSWindow {
-	let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
+func makeSettingsWindow(onStatusChange: @escaping () -> Void) -> NSWindow {
+	let view = SettingsView(onStatusChange: onStatusChange)
+	let window = NSWindow(contentViewController: NSHostingController(rootView: view))
 	window.title = "Codex Usage Settings"
 	window.styleMask = [.titled, .closable]
 	// Reopened from the menu after it's closed.
@@ -21,6 +22,7 @@ func makeSettingsWindow() -> NSWindow {
 }
 
 private struct SettingsView: View {
+	let onStatusChange: () -> Void
 	@State private var openAtLogin = false
 	@AppStorage(showsOpenAIStatusKey) private var showsOpenAIStatus = true
 	@Environment(\.appearsActive) private var appearsActive
@@ -29,6 +31,7 @@ private struct SettingsView: View {
 		Form {
 			Toggle("Open at login", isOn: Binding(get: { openAtLogin }, set: setOpenAtLogin))
 			Toggle("Show OpenAI system status", isOn: $showsOpenAIStatus)
+				.onChange(of: showsOpenAIStatus) { onStatusChange() }
 		}
 		.formStyle(.grouped)
 		.scrollDisabled(true)
